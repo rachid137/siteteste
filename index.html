@@ -155,6 +155,15 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const pmt=(v,n,t)=>{const i=t/100;return i>0?v*i/(1-Math.pow(1+i,-n)):v/n};
 
+/* favicon: recria o <link> a cada troca para o navegador atualizar a aba */
+const FAV0='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🛍️</text></svg>');
+let favAtual=null;
+function setFav(v){
+  if(v===favAtual)return;favAtual=v;
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.remove());
+  ['icon','apple-touch-icon'].forEach(rel=>{const l=document.createElement('link');l.rel=rel;l.href=v;document.head.appendChild(l)});
+}
+
 /* regras de parcelamento definidas pelo dono no painel */
 function parcCfg(c){return{ativo:c.parcAtivo!==false,sem:Math.floor(num(c.semJurosAte,3)),com:Math.floor(num(c.comJurosAte,0)),taxa:num(c.taxa,0)}}
 function info(p){
@@ -179,7 +188,7 @@ function render(){
   document.querySelectorAll('.nome-loja').forEach(e=>e.textContent=D.nome);
   const lg=document.getElementById('logo'),k=(c.logo||'')+'|'+D.nome;
   if(lg.dataset.k!==k){lg.dataset.k=k;lg.innerHTML=c.logo?`<img src="${esc(c.logo)}" alt="${esc(D.nome)}">`:esc(D.nome)}
-  ['fav','touch'].forEach(id=>{const l=document.getElementById(id),v=c.favicon||'data:,';if(l.getAttribute('href')!==v)l.setAttribute('href',v)});
+  setFav(c.favicon||FAV0);
 
   const temSJ=D.produtos.some(p=>info(p).sem>=2);
   const maxSJ=Math.max(0,...D.produtos.map(p=>info(p).sem));

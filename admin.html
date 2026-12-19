@@ -201,6 +201,13 @@ const firebaseConfig = {
 
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FAV0='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚙️</text></svg>');
+let favAtual=null;
+function setFav(v){
+  if(v===favAtual)return;favAtual=v;
+  document.querySelectorAll('link[rel="icon"]').forEach(l=>l.remove());
+  const l=document.createElement('link');l.rel='icon';l.href=v;document.head.appendChild(l);
+}
 const mostrar=nome=>['tela-carregando','tela-config','tela-login','painel'].forEach(i=>$(i).hidden=i!==nome);
 let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2800)}
 
@@ -530,7 +537,7 @@ function iniciar(){
     exemploParc();
     $('logo-prev').innerHTML=cfg.logo?`<img src="${esc(cfg.logo)}" alt="" style="object-fit:contain">`:'Sem logo';
     $('fav-prev').innerHTML=cfg.favicon?`<img src="${esc(cfg.favicon)}" alt="">`:'–';
-    if(cfg.favicon){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=cfg.favicon}
+    setFav(cfg.favicon||FAV0);
   }
   ['pa-ativo','pa-sem','pa-com','pa-taxa'].forEach(id=>$(id).addEventListener('input',()=>{
     exemploParc();const P=lerParc();

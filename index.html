@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha Loja</title>
+<style>
+  :root{--bg:#faf7f2;--ink:#2b2622;--muted:#7a6f66;--accent:#c4552d;--accent-d:#a34322;--card:#fff;--line:#e8e1d8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .bar{background:var(--ink);color:#f3ece3;text-align:center;font:13px system-ui,sans-serif;padding:8px}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 5%;background:var(--bg);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
+  .logo{font-size:26px;font-weight:bold;letter-spacing:.5px}
+  nav{display:flex;gap:26px;font:15px system-ui,sans-serif}
+  nav a:hover{color:var(--accent)}
+  .cart-btn{font:15px system-ui,sans-serif;background:var(--ink);color:#fff;border:0;padding:10px 18px;border-radius:30px;cursor:pointer}
+  .cart-btn:hover{background:var(--accent)}
+  .hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px;padding:70px 5%;background:linear-gradient(120deg,#f1e4d3,#f8efe3)}
+  .hero h1{font-size:clamp(34px,5vw,58px);line-height:1.1;margin-bottom:16px}
+  .hero p{font:18px system-ui,sans-serif;color:var(--muted);margin-bottom:26px;max-width:460px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;padding:14px 30px;border-radius:30px;font:600 15px system-ui,sans-serif;border:0;cursor:pointer}
+  .btn:hover{background:var(--accent-d)}
+  .hero-art{font-size:170px;text-align:center;filter:drop-shadow(0 20px 20px rgba(0,0,0,.12))}
+  section{padding:60px 5%}
+  h2{font-size:32px;margin-bottom:8px}
+  .sub{font:16px system-ui,sans-serif;color:var(--muted);margin-bottom:30px}
+  .cats{display:flex;flex-wrap:wrap;gap:12px}
+  .cat{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:12px 24px;font:600 15px system-ui,sans-serif;cursor:pointer;transition:.2s}
+  .cat:hover,.cat.on{border-color:var(--accent);color:var(--accent)}
+  .cat.on{background:#fbece6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+  .prod{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:.2s}
+  .prod:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  .img{height:200px;display:grid;place-items:center;font-size:60px;background:#f4ece1;position:relative;color:#cdbfae}
+  .img img{width:100%;height:100%;object-fit:cover}
+  .tag{position:absolute;top:12px;left:12px;background:var(--accent);color:#fff;font:600 12px system-ui,sans-serif;padding:4px 10px;border-radius:20px}
+  .info{padding:18px;display:flex;flex-direction:column;gap:6px;flex:1;font-family:system-ui,sans-serif}
+  .info h3{font:600 17px Georgia,serif}
+  .old{text-decoration:line-through;color:var(--muted);font-size:14px;margin-right:6px}
+  .price{font-size:20px;font-weight:700}
+  .info .btn{margin-top:auto;padding:11px;text-align:center;font-size:14px}
+  .vazio{grid-column:1/-1;text-align:center;padding:50px 20px;border:2px dashed var(--line);border-radius:16px;color:var(--muted);font-family:system-ui,sans-serif}
+  .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:system-ui,sans-serif}
+  .perk{text-align:center}.perk b{font-size:32px;display:block}.perk p{color:var(--muted);font-size:14px}
+  .news{text-align:center;background:var(--ink);color:#f3ece3}
+  .news p{font-family:system-ui,sans-serif;color:#cdbfae;margin-bottom:20px}
+  .news form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .news input{padding:14px 20px;border-radius:30px;border:0;width:min(340px,100%);font-size:15px}
+  footer{padding:40px 5%;display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px;font:14px system-ui,sans-serif;color:var(--muted)}
+  footer h4{color:var(--ink);margin-bottom:10px;font-family:Georgia,serif;font-size:16px}
+  footer li{list-style:none;margin-bottom:6px}
+  .copy{text-align:center;padding:16px;font:13px system-ui,sans-serif;color:var(--muted);border-top:1px solid var(--line)}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+  .overlay.open{display:block}
+  .drawer{position:fixed;top:0;right:-420px;width:min(400px,100%);height:100%;background:#fff;z-index:30;transition:right .3s;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
+  .drawer.open{right:0}
+  .drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 5%;border-bottom:1px solid var(--line)}
+  .items{flex:1;overflow:auto;padding:16px 5%}
+  .item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .item .e{width:52px;height:52px;border-radius:8px;background:#f4ece1;display:grid;place-items:center;overflow:hidden;font-size:24px}
+  .item .e img{width:100%;height:100%;object-fit:cover}
+  .item div.t{flex:1;font-size:14px}
+  .item button{border:1px solid var(--line);background:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer}
+  .total{padding:20px 5%;border-top:1px solid var(--line);font-size:18px}
+  .total .btn{width:100%;margin-top:12px;text-align:center}
+  .empty{color:var(--muted);text-align:center;margin-top:40px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;font:14px system-ui,sans-serif;transition:.3s;z-index:90;max-width:90%}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:760px){.hero{grid-template-columns:1fr;text-align:center}.hero p{margin-inline:auto}.hero-art{font-size:110px}nav{display:none}footer{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="bar">🚚 Frete grátis em compras acima de R$ 299 · 10% off no PIX</div>
+
+<header class="top">
+  <a class="logo" href="#" id="logo">Minha Loja</a>
+  <nav>
+    <a href="#categorias">Categorias</a>
+    <a href="#produtos">Produtos</a>
+    <a href="#contato">Contato</a>
+  </nav>
+  <button class="cart-btn" onclick="toggleCart()">🛒 Carrinho (<span id="count">0</span>)</button>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>Tudo o que você procura em um só lugar</h1>
+    <p>Produtos selecionados com ótimo preço e entrega para todo o Brasil.</p>
+    <a class="btn" href="#produtos">Ver produtos</a>
+  </div>
+  <div class="hero-art">🛍️</div>
+</div>
+
+<section id="categorias" style="padding-bottom:0" hidden>
+  <h2>Compre por categoria</h2>
+  <p class="sub">Encontre o que você precisa.</p>
+  <div class="cats" id="cats"></div>
+</section>
+
+<section id="produtos">
+  <h2 id="titulo-lista">Todos os produtos</h2>
+  <p class="sub">Adicione ao carrinho e finalize em poucos cliques.</p>
+  <div class="grid" id="lista"><div class="vazio">Carregando produtos…</div></div>
+</section>
+
+<section class="perks">
+  <div class="perk"><b>🚚</b><h3>Entrega rápida</h3><p>Para todo o Brasil</p></div>
+  <div class="perk"><b>💳</b><h3>Até 10x sem juros</h3><p>No cartão de crédito</p></div>
+  <div class="perk"><b>🔄</b><h3>Troca grátis</h3><p>Em até 30 dias</p></div>
+  <div class="perk"><b>🔒</b><h3>Compra segura</h3><p>Seus dados protegidos</p></div>
+</section>
+
+<section class="news">
+  <h2>Ganhe 10% na primeira compra</h2>
+  <p>Assine nossa newsletter e receba ofertas exclusivas.</p>
+  <form onsubmit="event.preventDefault();toast('Obrigado! Verifique seu e-mail 💌');this.reset()">
+    <input type="email" placeholder="Seu melhor e-mail" required>
+    <button class="btn">Quero o desconto</button>
+  </form>
+</section>
+
+<footer id="contato">
+  <div><h4 class="nome-loja">Minha Loja</h4><p>Sua loja online de confiança.</p></div>
+  <div><h4>Atendimento</h4><ul><li>contato@minhaloja.exemplo</li><li>(11) 0000-0000</li><li>Seg a Sex, 9h às 18h</li></ul></div>
+  <div><h4>Institucional</h4><ul><li>Sobre nós</li><li>Trocas e devoluções</li><li>Política de privacidade</li></ul></div>
+</footer>
+<div class="copy">© 2026 <span class="nome-loja">Minha Loja</span>. Todos os direitos reservados.</div>
+
+<div class="overlay" id="overlay" onclick="toggleCart()"></div>
+<aside class="drawer" id="drawer">
+  <header><strong>Seu carrinho</strong><button class="cart-btn" onclick="toggleCart()">Fechar ✕</button></header>
+  <div class="items" id="items"></div>
+  <div class="total">Total: <strong id="total">R$ 0,00</strong>
+    <button class="btn" onclick="finalizar()">Finalizar compra</button></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<!-- ===== Lógica da loja (sem nada de administração) ===== -->
+<script>
+let D={nome:'Minha Loja',categorias:[],produtos:[]},filtro='Todos',carrinho={},estado='carregando';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+window.lojaDados=function(d){D=Object.assign(D,d);estado='ok';render()};
+window.lojaErro=function(){estado='erro';render()};
+
+function render(){
+  document.title=D.nome;
+  document.querySelectorAll('.nome-loja').forEach(e=>e.textContent=D.nome);
+  document.getElementById('logo').textContent=D.nome;
+  if(filtro!=='Todos'&&!D.categorias.some(c=>c.id===filtro))filtro='Todos';
+  document.getElementById('categorias').hidden=!D.categorias.length;
+  document.getElementById('cats').innerHTML=[{id:'Todos',nome:'Todos'},...D.categorias].map(c=>
+    `<button class="cat ${c.id===filtro?'on':''}" data-c="${esc(c.id)}">${esc(c.nome)}</button>`).join('');
+  document.querySelectorAll('#cats .cat').forEach(b=>b.onclick=()=>{filtro=b.dataset.c;render();document.getElementById('produtos').scrollIntoView({behavior:'smooth'})});
+  const cat=D.categorias.find(c=>c.id===filtro);
+  document.getElementById('titulo-lista').textContent=cat?cat.nome:'Todos os produtos';
+  const nomeCat=id=>(D.categorias.find(c=>c.id===id)||{}).nome||'';
+  const lista=D.produtos.filter(p=>filtro==='Todos'||p.catId===filtro);
+  document.getElementById('lista').innerHTML=
+    estado==='carregando'?'<div class="vazio">Carregando produtos…</div>':
+    estado==='erro'?'<div class="vazio">Não foi possível carregar os produtos agora. Tente novamente em instantes.</div>':
+    lista.length?lista.map(p=>`
+    <article class="prod">
+      <div class="img">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nome)}">`:'🖼️'}</div>
+      <div class="info">
+        <small>${esc(nomeCat(p.catId))}</small>
+        <h3>${esc(p.nome||'Produto')}</h3>
+        <div>${p.antes>p.preco?`<span class="old">${brl(p.antes)}</span>`:''}<span class="price">${brl(p.preco)}</span></div>
+        <small>ou 10x de ${brl((p.preco||0)/10)}</small>
+        <button class="btn" onclick="add('${esc(p.id)}')">Adicionar ao carrinho</button>
+      </div>
+    </article>`).join(''):
+    `<div class="vazio">${D.produtos.length?'Nenhum produto nesta categoria.':'Nenhum produto cadastrado ainda.'}</div>`;
+  atualizarCarrinho();
+}
+function add(id){carrinho[id]=(carrinho[id]||0)+1;atualizarCarrinho();toast('Adicionado ao carrinho 🛒')}
+function mudar(id,d){carrinho[id]+=d;if(carrinho[id]<=0)delete carrinho[id];atualizarCarrinho()}
+function atualizarCarrinho(){
+  if(estado==='ok')for(const id in carrinho)if(!D.produtos.some(p=>p.id===id))delete carrinho[id];
+  const ids=Object.keys(carrinho);let total=0,qtd=0;
+  document.getElementById('items').innerHTML=ids.length?ids.map(id=>{
+    const p=D.produtos.find(x=>x.id===id);if(!p)return'';const q=carrinho[id];total+=(p.preco||0)*q;qtd+=q;
+    return `<div class="item"><div class="e">${p.foto?`<img src="${esc(p.foto)}" alt="">`:'🖼️'}</div>
+      <div class="t"><strong>${esc(p.nome||'Produto')}</strong><br>${brl(p.preco)}</div>
+      <button onclick="mudar('${esc(id)}',-1)">−</button><span>${q}</span><button onclick="mudar('${esc(id)}',1)">+</button></div>`}).join('')
+    :'<p class="empty">Seu carrinho está vazio.</p>';
+  document.getElementById('total').textContent=brl(total);
+  document.getElementById('count').textContent=qtd;
+}
+function toggleCart(){document.getElementById('drawer').classList.toggle('open');document.getElementById('overlay').classList.toggle('open')}
+function finalizar(){
+  if(!Object.keys(carrinho).length){toast('Seu carrinho está vazio');return}
+  carrinho={};atualizarCarrinho();toggleCart();toast('Pedido realizado! (demonstração) 🎉');
+}
+let tt;function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
+render();
+</script>
+
+<!-- ===== Conexão com o banco de dados (Firebase) - atualiza a loja em tempo real ===== -->
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ▼▼▼ COLE AQUI A CONFIGURAÇÃO DO SEU FIREBASE (veja o LEIA-ME.txt) ▼▼▼ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAE84zuk6vvrn9cvgUrArcPDFKWzM0PuxY",
+  authDomain: "site-teste-9246f.firebaseapp.com",
+  projectId: "site-teste-9246f",
+  storageBucket: "site-teste-9246f.firebasestorage.app",
+  messagingSenderId: "342649354376",
+  appId: "1:342649354376:web:7dc0cfb082235577b4073d"
+};
+/* ▲▲▲ ------------------------------------------------------------ ▲▲▲ */
+
+if(!firebaseConfig.apiKey||String(firebaseConfig.apiKey).startsWith('COLE')){
+  window.lojaDados({});
+}else{
+  const db=getFirestore(initializeApp(firebaseConfig));
+  let nome='Minha Loja',cats=[],prods=[];
+  const push=()=>window.lojaDados({nome,categorias:cats,produtos:prods});
+  const lista=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  onSnapshot(doc(db,'config','loja'),s=>{if(s.exists()&&s.data().nome)nome=s.data().nome;push()},window.lojaErro);
+  onSnapshot(collection(db,'categorias'),s=>{cats=lista(s).sort((a,b)=>(a.ordem||0)-(b.ordem||0));push()},window.lojaErro);
+  onSnapshot(collection(db,'produtos'),s=>{prods=lista(s).sort((a,b)=>(b.criado||0)-(a.criado||0));push()},window.lojaErro);
+}
+</script>
+</body>
+</html>

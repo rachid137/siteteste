@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel administrativo</title>
+<style>
+  :root{--bg:#f5f1ea;--ink:#2b2622;--muted:#7a6f66;--accent:#c4552d;--accent-d:#a34322;--line:#e8e1d8;--ok:#2e7d32;--err:#b3261e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  h1,h2,h3{font-family:Georgia,serif}
+  .centro{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .caixa{background:#fff;border-radius:18px;padding:32px;width:min(400px,100%);box-shadow:0 10px 40px rgba(0,0,0,.08)}
+  .caixa h1{font-size:26px;margin-bottom:4px}
+  .caixa p.sub{color:var(--muted);margin-bottom:18px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input[type=text],input[type=email],input[type=password],input[type=number],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:15px system-ui,sans-serif;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .btn{display:inline-block;background:var(--accent);color:#fff;padding:12px 22px;border-radius:30px;font:600 14px system-ui,sans-serif;border:0;cursor:pointer}
+  .btn:hover{background:var(--accent-d)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.sec:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.sm{padding:8px 14px;font-size:13px}
+  .btn.danger{background:var(--err)}
+  .btn.full{width:100%;margin-top:18px}
+  .link{background:none;border:0;color:var(--accent);cursor:pointer;font:14px system-ui,sans-serif;text-decoration:underline;margin-top:14px;display:block;text-align:center;width:100%}
+  .erro{background:#fdecea;color:var(--err);border-radius:10px;padding:10px 14px;margin-top:14px;font-size:14px}
+  .okmsg{background:#e8f5e9;color:var(--ok);border-radius:10px;padding:10px 14px;margin-top:14px;font-size:14px}
+  /* painel */
+  .topo{background:var(--ink);color:#fff;display:flex;align-items:center;gap:16px;padding:14px 5%;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+  .topo h1{font-size:20px;flex:1;min-width:160px}
+  .topo .user{font-size:13px;color:#cdbfae}
+  .topo a,.topo button{color:#fff;font:600 13px system-ui,sans-serif;background:transparent;border:1px solid #6b625a;border-radius:20px;padding:7px 14px;cursor:pointer;text-decoration:none}
+  .topo a:hover,.topo button:hover{border-color:#fff}
+  .status{font-size:13px;font-weight:600;color:#cdbfae;min-width:140px;text-align:right}
+  .status.ok{color:#8fd694}.status.err{color:#ff9d94}
+  main{max-width:960px;margin:0 auto;padding:24px 5% 80px}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .tabs button{border:0;background:none;padding:12px 18px;font:600 15px system-ui,sans-serif;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--accent);border-color:var(--accent)}
+  .pane{display:none}.pane.on{display:block}
+  .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+  .bar h2{font-size:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  .pc{display:grid;grid-template-columns:130px 1fr auto;gap:18px;align-items:start}
+  .foto{display:flex;flex-direction:column;gap:8px}
+  .preview{width:130px;height:130px;border-radius:12px;background:#f4ece1;border:1px dashed #cdbfae;display:grid;place-items:center;color:#a99b8c;font-size:12px;text-align:center;overflow:hidden}
+  .preview img{width:100%;height:100%;object-fit:cover}
+  .campos .row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px}
+  .campos label:first-child{margin-top:0}
+  .cr{display:flex;gap:12px;align-items:center}
+  .cr input{flex:1}
+  .cr .qtd{color:var(--muted);font-size:13px;white-space:nowrap}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  .vazio{text-align:center;color:var(--muted);padding:40px 20px;border:2px dashed var(--line);border-radius:14px}
+  .addcat{display:flex;gap:10px}
+  .addcat input{flex:1}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:70;align-items:flex-start;justify-content:center;padding:15vh 12px}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:18px;width:min(380px,100%);padding:26px}
+  .modal h3{font-size:20px;margin-bottom:6px}
+  .actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;transition:.3s;z-index:90;max-width:90%}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:760px){.pc{grid-template-columns:1fr}.campos .row{grid-template-columns:1fr 1fr}.status{text-align:left}}
+</style>
+</head>
+<body>
+
+<div id="tela-carregando" class="centro">Carregando…</div>
+
+<div id="tela-config" class="centro" hidden>
+  <div class="caixa">
+    <h1>Falta configurar o Firebase</h1>
+    <p class="sub">Abra este arquivo (<b>admin.html</b>) e o <b>loja.html</b> em um editor de texto e cole os dados do seu projeto Firebase no bloco <b>firebaseConfig</b>. O passo a passo está no arquivo <b>LEIA-ME.txt</b>.</p>
+  </div>
+</div>
+
+<div id="tela-login" class="centro" hidden>
+  <form class="caixa" id="form-login">
+    <h1>Painel administrativo</h1>
+    <p class="sub">Entre com seu e-mail e senha.</p>
+    <label for="l-email">E-mail</label>
+    <input type="email" id="l-email" autocomplete="username" required>
+    <label for="l-senha">Senha</label>
+    <input type="password" id="l-senha" autocomplete="current-password" required>
+    <div class="erro" id="l-erro" hidden></div>
+    <div class="okmsg" id="l-ok" hidden></div>
+    <button class="btn full" id="l-btn">Entrar</button>
+    <button type="button" class="link" id="l-esqueci">Esqueci minha senha</button>
+  </form>
+</div>
+
+<div id="painel" hidden>
+  <div class="topo">
+    <h1 id="t-nome">Painel</h1>
+    <span class="status" id="status">✔ Tudo salvo</span>
+    <span class="user" id="t-user"></span>
+    <a href="/" target="_blank" rel="noopener">Ver loja ↗</a>
+    <button id="btn-sair">Sair</button>
+  </div>
+  <main>
+    <div class="tabs">
+      <button class="on" data-tab="p-prod">Produtos</button>
+      <button data-tab="p-cat">Categorias</button>
+      <button data-tab="p-conf">Loja e conta</button>
+    </div>
+
+    <div class="pane on" id="p-prod">
+      <div class="bar"><h2>Produtos</h2><button class="btn" id="novo-prod">+ Novo produto</button></div>
+      <p class="hint" style="margin:-8px 0 16px">Tudo é salvo automaticamente enquanto você digita e aparece na loja em poucos segundos.</p>
+      <div id="lista-prod"></div>
+      <div class="vazio" id="vazio-prod" hidden>Nenhum produto ainda. Clique em <b>+ Novo produto</b>.</div>
+    </div>
+
+    <div class="pane" id="p-cat">
+      <div class="bar"><h2>Categorias</h2></div>
+      <form class="card addcat" id="form-cat">
+        <input type="text" id="c-nome" placeholder="Nome da nova categoria" maxlength="30" required>
+        <button class="btn">+ Adicionar</button>
+      </form>
+      <div id="lista-cat"></div>
+      <div class="vazio" id="vazio-cat" hidden>Nenhuma categoria ainda.</div>
+    </div>
+
+    <div class="pane" id="p-conf">
+      <div class="bar"><h2>Loja e conta</h2></div>
+      <div class="card">
+        <h3>Nome da loja</h3>
+        <label for="s-nome">Aparece no topo e no rodapé do site</label>
+        <input type="text" id="s-nome" maxlength="40">
+      </div>
+      <div class="card">
+        <h3>Senha</h3>
+        <p class="hint">Enviamos um link para o seu e-mail para você criar uma nova senha.</p>
+        <button class="btn sec" style="margin-top:12px" id="btn-reset">Enviar e-mail para redefinir senha</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="dlg-bg">
+  <form class="modal" id="dlg">
+    <h3 id="dlg-titulo"></h3>
+    <p class="hint" id="dlg-msg"></p>
+    <div class="actions">
+      <button type="button" class="btn sec" id="dlg-cancel">Cancelar</button>
+      <button class="btn danger" id="dlg-ok">Excluir</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,addDoc,updateDoc,setDoc,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ▼▼▼ COLE AQUI A CONFIGURAÇÃO DO SEU FIREBASE (a mesma do loja.html) ▼▼▼ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAE84zuk6vvrn9cvgUrArcPDFKWzM0PuxY",
+  authDomain: "site-teste-9246f.firebaseapp.com",
+  projectId: "site-teste-9246f",
+  storageBucket: "site-teste-9246f.firebasestorage.app",
+  messagingSenderId: "342649354376",
+  appId: "1:342649354376:web:7dc0cfb082235577b4073d"
+};
+/* ▲▲▲ ------------------------------------------------------------ ▲▲▲ */
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mostrar=nome=>['tela-carregando','tela-config','tela-login','painel'].forEach(i=>$(i).hidden=i!==nome);
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2800)}
+
+if(!firebaseConfig.apiKey||String(firebaseConfig.apiKey).startsWith('COLE')){mostrar('tela-config')}
+else{iniciar()}
+
+function iniciar(){
+  const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+  let cats=[],prods=[],unsubs=[],user=null;
+
+  /* ---------- salvamento automático ---------- */
+  const timers=new Map();let pend=0,falha='';
+  function msgErro(e){
+    const c=e&&e.code||'';
+    if(c.includes('permission-denied'))return 'Sem permissão para salvar. Confira as regras do Firestore e o e-mail autorizado.';
+    if(c.includes('unavailable')||c.includes('network'))return 'Sem conexão com a internet.';
+    return 'Erro ao salvar: '+(e&&e.message||e);
+  }
+  function status(){
+    const e=$('status');
+    if(falha){e.textContent='⚠ '+falha;e.className='status err'}
+    else if(pend>0||timers.size>0){e.textContent='Salvando…';e.className='status'}
+    else{e.textContent='✔ Tudo salvo';e.className='status ok'}
+  }
+  async function gravar(fn){
+    pend++;status();
+    try{await fn();falha=''}catch(e){falha=msgErro(e);console.error(e)}
+    finally{pend--;status()}
+  }
+  function agendar(chave,fn){
+    const t=timers.get(chave);if(t)clearTimeout(t.id);
+    timers.set(chave,{fn,id:setTimeout(()=>{timers.delete(chave);gravar(fn)},600)});status();
+  }
+  function descarregar(){
+    for(const [k,t] of [...timers]){clearTimeout(t.id);timers.delete(k);gravar(t.fn)}
+  }
+  window.addEventListener('pagehide',descarregar);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)descarregar()});
+
+  /* ---------- diálogo de confirmação ---------- */
+  let dlgRes=null;
+  function confirmar(titulo,msg,ok='Excluir'){
+    return new Promise(res=>{dlgRes=res;$('dlg-titulo').textContent=titulo;$('dlg-msg').textContent=msg;$('dlg-ok').textContent=ok;$('dlg-bg').classList.add('open');setTimeout(()=>$('dlg-cancel').focus(),50)});
+  }
+  function fimDlg(v){$('dlg-bg').classList.remove('open');if(dlgRes){const f=dlgRes;dlgRes=null;f(v)}}
+  $('dlg').addEventListener('submit',e=>{e.preventDefault();fimDlg(true)});
+  $('dlg-cancel').addEventListener('click',()=>fimDlg(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgRes)fimDlg(false)});
+
+  /* ---------- login ---------- */
+  const erroLogin=m=>{$('l-erro').textContent=m;$('l-erro').hidden=!m;$('l-ok').hidden=true};
+  function msgLogin(e){
+    const c=(e&&e.code)||'';
+    if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(c))return 'E-mail ou senha incorretos.';
+    if(c==='auth/too-many-requests')return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    if(c==='auth/network-request-failed')return 'Sem conexão com a internet.';
+    if(c==='auth/unauthorized-domain')return 'Este endereço não está autorizado no Firebase (Authentication > Configurações > Domínios autorizados).';
+    if(c==='auth/operation-not-supported-in-this-environment')return 'Abra o painel pelo endereço do site hospedado, não pelo arquivo do computador.';
+    return 'Não foi possível entrar: '+(c||e);
+  }
+  $('form-login').addEventListener('submit',async e=>{
+    e.preventDefault();erroLogin('');$('l-btn').disabled=true;
+    try{await signInWithEmailAndPassword(auth,$('l-email').value.trim(),$('l-senha').value)}
+    catch(err){erroLogin(msgLogin(err))}
+    $('l-btn').disabled=false;
+  });
+  $('l-esqueci').addEventListener('click',async()=>{
+    const em=$('l-email').value.trim();
+    if(!em){erroLogin('Digite seu e-mail acima e clique em "Esqueci minha senha".');return}
+    try{await sendPasswordResetEmail(auth,em)}catch(err){if((err.code||'')!=='auth/user-not-found'&&(err.code||'')!=='auth/invalid-email'){erroLogin(msgLogin(err));return}}
+    erroLogin('');$('l-ok').textContent='Se este e-mail estiver cadastrado, enviamos um link para redefinir a senha.';$('l-ok').hidden=false;
+  });
+  $('btn-sair').addEventListener('click',async()=>{descarregar();await new Promise(r=>setTimeout(r,300));signOut(auth)});
+  $('btn-reset').addEventListener('click',async()=>{
+    try{await sendPasswordResetEmail(auth,user.email);toast('E-mail enviado para '+user.email)}catch(e){toast('Não foi possível enviar: '+(e.code||e))}
+  });
+
+  onAuthStateChanged(auth,u=>{
+    user=u;
+    unsubs.forEach(f=>f());unsubs=[];
+    if(u){
+      $('t-user').textContent=u.email;
+      mostrar('painel');
+      unsubs.push(
+        onSnapshot(doc(db,'config','loja'),s=>{
+          const n=s.exists()&&s.data().nome?s.data().nome:'Minha Loja';
+          $('t-nome').textContent='Painel · '+n;
+          const i=$('s-nome');if(document.activeElement!==i&&!timers.has('nome'))i.value=n;
+        }),
+        onSnapshot(collection(db,'categorias'),s=>{
+          cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+          renderCats();renderProds();
+        },e=>{falha=msgErro(e);status()}),
+        onSnapshot(collection(db,'produtos'),s=>{
+          prods=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.criado||0)-(a.criado||0));
+          renderProds();renderCats();
+        },e=>{falha=msgErro(e);status()})
+      );
+    }else{
+      cats=[];prods=[];$('lista-prod').innerHTML='';$('lista-cat').innerHTML='';
+      $('l-senha').value='';mostrar('tela-login');
+    }
+  });
+
+  /* ---------- abas ---------- */
+  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.tab));
+  }));
+
+  /* ---------- produtos ---------- */
+  const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)||n<0?0:n};
+  function lerImagem(file){
+    return new Promise((ok,err)=>{
+      const fr=new FileReader();fr.onerror=()=>err(new Error('leitura'));
+      fr.onload=()=>{
+        const img=new Image();img.onerror=()=>err(new Error('imagem'));
+        img.onload=()=>{
+          let M=700,q=.75,url='';
+          for(let i=0;i<6;i++){
+            const k=Math.min(1,M/Math.max(img.width,img.height));
+            const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+            const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+            url=c.toDataURL('image/jpeg',q);if(url.length<600000)break;M*=.8;q-=.05;
+          }
+          ok(url);
+        };
+        img.src=fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  $('novo-prod').addEventListener('click',()=>gravar(()=>addDoc(collection(db,'produtos'),
+    {nome:'Novo produto',catId:'',preco:0,antes:0,tag:'',foto:'',criado:Date.now()})).then(()=>toast('Produto criado. Preencha os dados abaixo.')));
+
+  function criarCard(p){
+    const c=document.createElement('div');c.className='card pc';c.dataset.id=p.id;
+    c.innerHTML=`
+      <div class="foto">
+        <div class="preview">Sem foto</div>
+        <label class="btn sec sm" style="text-align:center;cursor:pointer">📷 Foto<input type="file" accept="image/*" hidden class="f-arq"></label>
+        <button type="button" class="btn sec sm f-rmfoto">Remover foto</button>
+      </div>
+      <div class="campos">
+        <label>Nome do produto</label><input type="text" class="f-nome" maxlength="80">
+        <div class="row">
+          <div><label>Categoria</label><select class="f-cat"></select></div>
+          <div><label>Preço (R$)</label><input type="number" class="f-preco" min="0" step="0.01"></div>
+          <div><label>Preço antigo</label><input type="number" class="f-antes" min="0" step="0.01" placeholder="opcional"></div>
+          <div><label>Selo</label><input type="text" class="f-tag" maxlength="14" placeholder="Ex: Novo"></div>
+        </div>
+      </div>
+      <button type="button" class="btn danger sm f-del">Excluir</button>`;
+    return c;
+  }
+  function atualizarCard(c,p){
+    const pend=timers.has('p'+p.id),q=s=>c.querySelector(s);
+    const set=(el,v)=>{if(document.activeElement!==el&&!pend&&el.value!==String(v))el.value=v};
+    set(q('.f-nome'),p.nome||'');set(q('.f-preco'),p.preco||0);set(q('.f-antes'),p.antes||'');set(q('.f-tag'),p.tag||'');
+    const sel=q('.f-cat'),chave=cats.map(x=>x.id+'|'+x.nome).join('~');
+    if(c.dataset.chave!==chave){
+      const atual=pend?sel.value:(p.catId||'');
+      sel.innerHTML='<option value="">Sem categoria</option>'+cats.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('');
+      sel.value=cats.some(x=>x.id===atual)?atual:'';c.dataset.chave=chave;
+    }else if(!pend&&document.activeElement!==sel){sel.value=cats.some(x=>x.id===p.catId)?p.catId:''}
+    if(c.dataset.foto!==(p.foto||'')){c.dataset.foto=p.foto||'';q('.preview').innerHTML=p.foto?`<img src="${esc(p.foto)}" alt="">`:'Sem foto'}
+  }
+  function renderProds(){
+    if(!user)return;
+    const l=$('lista-prod');$('vazio-prod').hidden=prods.length>0;
+    const ids=new Set(prods.map(p=>p.id));
+    [...l.children].forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+    prods.forEach((p,i)=>{
+      let c=[...l.children].find(x=>x.dataset.id===p.id);
+      if(!c)c=criarCard(p);
+      atualizarCard(c,p);
+      if(l.children[i]!==c)l.insertBefore(c,l.children[i]||null);
+    });
+  }
+  const cardDe=el=>el.closest('.pc');
+  function salvarCampos(c){
+    const id=c.dataset.id,q=s=>c.querySelector(s);
+    const dados={nome:q('.f-nome').value.trim(),catId:q('.f-cat').value,preco:num(q('.f-preco').value),antes:num(q('.f-antes').value),tag:q('.f-tag').value.trim()};
+    agendar('p'+id,()=>updateDoc(doc(db,'produtos',id),dados));
+  }
+  const lp=$('lista-prod');
+  ['input','change'].forEach(ev=>lp.addEventListener(ev,e=>{
+    const c=cardDe(e.target);if(!c||e.target.type==='file')return;salvarCampos(c);
+  }));
+  lp.addEventListener('change',async e=>{
+    if(!e.target.classList.contains('f-arq'))return;
+    const c=cardDe(e.target),f=e.target.files[0];if(!f)return;
+    try{const foto=await lerImagem(f);e.target.value='';await gravar(()=>updateDoc(doc(db,'produtos',c.dataset.id),{foto}))}
+    catch(err){toast('Não foi possível ler essa imagem')}
+  });
+  lp.addEventListener('click',async e=>{
+    const c=cardDe(e.target);if(!c)return;const id=c.dataset.id;
+    if(e.target.classList.contains('f-rmfoto'))gravar(()=>updateDoc(doc(db,'produtos',id),{foto:''}));
+    if(e.target.classList.contains('f-del')){
+      const p=prods.find(x=>x.id===id);
+      if(await confirmar('Excluir produto','Excluir "'+((p&&p.nome)||'este produto')+'"? Ele some da loja na hora.')){
+        const t=timers.get('p'+id);if(t){clearTimeout(t.id);timers.delete('p'+id)}
+        gravar(()=>deleteDoc(doc(db,'produtos',id)));
+      }
+    }
+  });
+
+  /* ---------- categorias ---------- */
+  $('form-cat').addEventListener('submit',e=>{
+    e.preventDefault();
+    const n=$('c-nome').value.trim();if(!n)return;
+    if(n.toLowerCase()==='todos'||cats.some(c=>c.nome.toLowerCase()===n.toLowerCase())){toast('Essa categoria já existe');return}
+    $('c-nome').value='';
+    gravar(()=>addDoc(collection(db,'categorias'),{nome:n,ordem:Date.now()}));
+  });
+  function renderCats(){
+    if(!user)return;
+    const l=$('lista-cat');$('vazio-cat').hidden=cats.length>0;
+    const ids=new Set(cats.map(c=>c.id));
+    [...l.children].forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+    cats.forEach((c,i)=>{
+      let r=[...l.children].find(x=>x.dataset.id===c.id);
+      if(!r){
+        r=document.createElement('div');r.className='card cr';r.dataset.id=c.id;
+        r.innerHTML='<input type="text" class="c-in" maxlength="30"><span class="qtd"></span><button type="button" class="btn danger sm c-del">Excluir</button>';
+      }
+      const inp=r.querySelector('.c-in');
+      if(document.activeElement!==inp&&!timers.has('c'+c.id)&&inp.value!==c.nome)inp.value=c.nome;
+      r.querySelector('.qtd').textContent=prods.filter(p=>p.catId===c.id).length+' produto(s)';
+      if(l.children[i]!==r)l.insertBefore(r,l.children[i]||null);
+    });
+  }
+  const lc=$('lista-cat');
+  lc.addEventListener('input',e=>{
+    if(!e.target.classList.contains('c-in'))return;
+    const id=e.target.closest('.cr').dataset.id,n=e.target.value.trim();
+    if(!n)return;
+    agendar('c'+id,()=>updateDoc(doc(db,'categorias',id),{nome:n}));
+  });
+  lc.addEventListener('click',async e=>{
+    if(!e.target.classList.contains('c-del'))return;
+    const id=e.target.closest('.cr').dataset.id,c=cats.find(x=>x.id===id);if(!c)return;
+    const afetados=prods.filter(p=>p.catId===id);
+    if(await confirmar('Excluir categoria','Excluir a categoria "'+c.nome+'"?'+(afetados.length?' Os '+afetados.length+' produto(s) dela ficarão sem categoria.':''))){
+      const t=timers.get('c'+id);if(t){clearTimeout(t.id);timers.delete('c'+id)}
+      gravar(async()=>{
+        const b=writeBatch(db);
+        afetados.forEach(p=>b.update(doc(db,'produtos',p.id),{catId:''}));
+        b.delete(doc(db,'categorias',id));
+        await b.commit();
+      });
+    }
+  });
+
+  /* ---------- nome da loja ---------- */
+  $('s-nome').addEventListener('input',e=>{
+    const n=e.target.value.trim();if(!n)return;
+    agendar('nome',()=>setDoc(doc(db,'config','loja'),{nome:n},{merge:true}));
+  });
+}
+</script>
+</body>
+</html>

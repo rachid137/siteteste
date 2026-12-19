@@ -56,7 +56,7 @@
   .cr .qtd{color:var(--muted);font-size:13px;white-space:nowrap}
   .hint{color:var(--muted);font-size:13px;margin-top:6px}
   .vazio{text-align:center;color:var(--muted);padding:40px 20px;border:2px dashed var(--line);border-radius:14px}
-  .campos .row2{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:end;margin-top:2px}
+  .campos .row3p{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   .chk{display:flex!important;gap:8px;align-items:center;font-weight:600;font-size:13px;margin:0 0 11px!important}
   .chk input{width:auto}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -71,7 +71,7 @@
   .actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;transition:.3s;z-index:90;max-width:90%}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  @media(max-width:760px){.grid3{grid-template-columns:1fr}.campos .row2{grid-template-columns:1fr}.pc{grid-template-columns:1fr}.campos .row{grid-template-columns:1fr 1fr}.status{text-align:left}}
+  @media(max-width:760px){.grid3{grid-template-columns:1fr}.campos .row3p{grid-template-columns:1fr}.pc{grid-template-columns:1fr}.campos .row{grid-template-columns:1fr 1fr}.status{text-align:left}}
 </style>
 </head>
 <body>
@@ -345,7 +345,7 @@ function iniciar(){
     });
   }
   $('novo-prod').addEventListener('click',()=>gravar(()=>addDoc(collection(db,'produtos'),
-    {nome:'Novo produto',catId:'',preco:0,antes:0,tag:'',foto:'',semJuros:null,avista:false,criado:Date.now()})).then(ok=>toast(ok?'Produto criado. Preencha os dados abaixo.':'⚠ Não foi possível criar o produto. Veja o aviso no topo.')));
+    {nome:'Novo produto',catId:'',preco:0,antes:0,tag:'',foto:'',semJuros:null,comJuros:null,taxaJuros:null,avista:false,criado:Date.now()})).then(ok=>toast(ok?'Produto criado. Preencha os dados abaixo.':'⚠ Não foi possível criar o produto. Veja o aviso no topo.')));
 
   function criarCard(p){
     const c=document.createElement('div');c.className='card pc';c.dataset.id=p.id;
@@ -363,10 +363,13 @@ function iniciar(){
           <div><label>Preço antigo</label><input type="number" class="f-antes" min="0" step="0.01" placeholder="opcional"></div>
           <div><label>Selo</label><input type="text" class="f-tag" maxlength="14" placeholder="Ex: Novo"></div>
         </div>
-        <div class="row2">
-          <div><label>Parcelas sem juros</label><input type="number" class="f-sj" min="0" max="24" step="1"></div>
-          <label class="chk"><input type="checkbox" class="f-av"> Só à vista (não parcelar)</label>
+        <div class="row3p">
+          <div><label>Parcelas sem juros (até)</label><input type="number" class="f-sj" min="0" max="24" step="1"></div>
+          <div><label>Parcelas com juros (até)</label><input type="number" class="f-cj" min="0" max="24" step="1"></div>
+          <div><label>Juros ao mês (%)</label><input type="number" class="f-tx" min="0" max="30" step="0.01"></div>
         </div>
+        <label class="chk" style="margin-top:2px"><input type="checkbox" class="f-av"> Só à vista (não parcelar este produto)</label>
+        <div class="hint" style="margin:-4px 0 0">Campos em branco usam o padrão da loja (aba "Loja e conta").</div>
       </div>
       <button type="button" class="btn danger sm f-del">Excluir</button>`;
     return c;
@@ -377,6 +380,10 @@ function iniciar(){
     set(q('.f-nome'),p.nome||'');set(q('.f-preco'),p.preco||0);set(q('.f-antes'),p.antes||'');set(q('.f-tag'),p.tag||'');
     const sj=q('.f-sj');sj.placeholder='padrão: '+(cfg.parcAtivo===false?'sem parcelar':(Number.isFinite(cfg.semJurosAte)?cfg.semJurosAte:3)+'x');
     set(sj,p.semJuros==null?'':p.semJuros);
+    const cj=q('.f-cj'),tx=q('.f-tx');
+    cj.placeholder='padrão: '+(cfg.parcAtivo===false?'–':(Number.isFinite(cfg.comJurosAte)?cfg.comJurosAte:0)+'x');
+    tx.placeholder='padrão: '+(Number.isFinite(cfg.taxa)?cfg.taxa:0)+'%';
+    set(cj,p.comJuros==null?'':p.comJuros);set(tx,p.taxaJuros==null?'':p.taxaJuros);
     const av=q('.f-av');if(!pend&&document.activeElement!==av)av.checked=!!p.avista;
     const sel=q('.f-cat'),chave=cats.map(x=>x.id+'|'+x.nome).join('~');
     if(c.dataset.chave!==chave){
@@ -402,7 +409,8 @@ function iniciar(){
   function salvarCampos(c){
     const id=c.dataset.id,q=s=>c.querySelector(s);
     const dados={nome:q('.f-nome').value.trim(),catId:q('.f-cat').value,preco:num(q('.f-preco').value),antes:num(q('.f-antes').value),tag:q('.f-tag').value.trim(),
-      semJuros:q('.f-sj').value===''?null:Math.max(0,Math.min(24,Math.floor(num(q('.f-sj').value)))),avista:q('.f-av').checked};
+      semJuros:q('.f-sj').value===''?null:Math.max(0,Math.min(24,Math.floor(num(q('.f-sj').value)))),comJuros:q('.f-cj').value===''?null:Math.max(0,Math.min(24,Math.floor(num(q('.f-cj').value)))),
+      taxaJuros:q('.f-tx').value===''?null:Math.min(30,num(q('.f-tx').value)),avista:q('.f-av').checked};
     agendar('p'+id,()=>updateDoc(doc(db,'produtos',id),dados));
   }
   const lp=$('lista-prod');

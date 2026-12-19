@@ -56,6 +56,12 @@
   .cr .qtd{color:var(--muted);font-size:13px;white-space:nowrap}
   .hint{color:var(--muted);font-size:13px;margin-top:6px}
   .vazio{text-align:center;color:var(--muted);padding:40px 20px;border:2px dashed var(--line);border-radius:14px}
+  .campos .row2{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:end;margin-top:2px}
+  .chk{display:flex!important;gap:8px;align-items:center;font-weight:600;font-size:13px;margin:0 0 11px!important}
+  .chk input{width:auto}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .logos{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .logos .preview{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
   .addcat{display:flex;gap:10px}
   .addcat input{flex:1}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:70;align-items:flex-start;justify-content:center;padding:15vh 12px}
@@ -65,7 +71,7 @@
   .actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;transition:.3s;z-index:90;max-width:90%}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  @media(max-width:760px){.pc{grid-template-columns:1fr}.campos .row{grid-template-columns:1fr 1fr}.status{text-align:left}}
+  @media(max-width:760px){.grid3{grid-template-columns:1fr}.campos .row2{grid-template-columns:1fr}.pc{grid-template-columns:1fr}.campos .row{grid-template-columns:1fr 1fr}.status{text-align:left}}
 </style>
 </head>
 <body>
@@ -129,6 +135,29 @@
     <div class="pane" id="p-conf">
       <div class="bar"><h2>Loja e conta</h2></div>
       <div class="card">
+        <h3>Logo da loja</h3>
+        <p class="hint">Aparece no topo do site e vira automaticamente o ícone da aba do navegador (favicon). Use PNG com fundo transparente, de preferência.</p>
+        <div class="logos">
+          <div><div class="preview" id="logo-prev" style="width:180px;height:80px">Sem logo</div><div class="hint">Logo no site</div></div>
+          <div><div class="preview" id="fav-prev" style="width:56px;height:56px">–</div><div class="hint">Favicon (aba)</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="btn sm" style="text-align:center;cursor:pointer;margin:0">📷 Enviar logo<input type="file" accept="image/*" hidden id="logo-arq"></label>
+            <button type="button" class="btn sec sm" id="logo-rm">Remover logo</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Parcelamento</h3>
+        <label class="chk" style="margin-top:12px!important"><input type="checkbox" id="pa-ativo"> Permitir parcelamento na loja</label>
+        <div class="grid3">
+          <div><label for="pa-sem">Sem juros até (x)</label><input type="number" id="pa-sem" min="0" max="24" step="1"></div>
+          <div><label for="pa-com">Com juros até (x)</label><input type="number" id="pa-com" min="0" max="24" step="1"></div>
+          <div><label for="pa-taxa">Juros ao mês (%)</label><input type="number" id="pa-taxa" min="0" max="30" step="0.01"></div>
+        </div>
+        <p class="hint">Use 0 em "sem juros" para não oferecer parcelas sem juros. O parcelamento com juros só aparece se o número for maior que o sem juros (use 0 para não oferecer). Cada produto pode ter uma regra própria na aba Produtos. Ofertas sem juros ganham destaque verde na loja.</p>
+        <div class="hint" id="pa-ex" style="margin-top:10px;color:var(--ink)"></div>
+      </div>
+      <div class="card">
         <h3>Nome da loja</h3>
         <label for="s-nome">Aparece no topo e no rodapé do site</label>
         <input type="text" id="s-nome" maxlength="40">
@@ -180,7 +209,7 @@ else{iniciar()}
 
 function iniciar(){
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-  let cats=[],prods=[],unsubs=[],user=null;
+  let cats=[],prods=[],unsubs=[],user=null,cfg={};
 
   /* ---------- salvamento automático ---------- */
   const timers=new Map();let pend=0,falha='';
@@ -198,8 +227,10 @@ function iniciar(){
   }
   async function gravar(fn){
     pend++;status();
-    try{await fn();falha=''}catch(e){falha=msgErro(e);console.error(e)}
+    let ok=false;
+    try{await fn();falha='';ok=true}catch(e){falha=msgErro(e);console.error(e)}
     finally{pend--;status()}
+    return ok
   }
   function agendar(chave,fn){
     const t=timers.get(chave);if(t)clearTimeout(t.id);
@@ -257,9 +288,11 @@ function iniciar(){
       mostrar('painel');
       unsubs.push(
         onSnapshot(doc(db,'config','loja'),s=>{
-          const n=s.exists()&&s.data().nome?s.data().nome:'Minha Loja';
+          cfg=s.exists()?s.data():{};
+          const n=cfg.nome||'Minha Loja';
           $('t-nome').textContent='Painel · '+n;
           const i=$('s-nome');if(document.activeElement!==i&&!timers.has('nome'))i.value=n;
+          preencherCfg();renderProds();
         }),
         onSnapshot(collection(db,'categorias'),s=>{
           cats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
@@ -305,7 +338,7 @@ function iniciar(){
     });
   }
   $('novo-prod').addEventListener('click',()=>gravar(()=>addDoc(collection(db,'produtos'),
-    {nome:'Novo produto',catId:'',preco:0,antes:0,tag:'',foto:'',criado:Date.now()})).then(()=>toast('Produto criado. Preencha os dados abaixo.')));
+    {nome:'Novo produto',catId:'',preco:0,antes:0,tag:'',foto:'',semJuros:null,avista:false,criado:Date.now()})).then(ok=>toast(ok?'Produto criado. Preencha os dados abaixo.':'⚠ Não foi possível criar o produto. Veja o aviso no topo.')));
 
   function criarCard(p){
     const c=document.createElement('div');c.className='card pc';c.dataset.id=p.id;
@@ -323,6 +356,10 @@ function iniciar(){
           <div><label>Preço antigo</label><input type="number" class="f-antes" min="0" step="0.01" placeholder="opcional"></div>
           <div><label>Selo</label><input type="text" class="f-tag" maxlength="14" placeholder="Ex: Novo"></div>
         </div>
+        <div class="row2">
+          <div><label>Parcelas sem juros</label><input type="number" class="f-sj" min="0" max="24" step="1"></div>
+          <label class="chk"><input type="checkbox" class="f-av"> Só à vista (não parcelar)</label>
+        </div>
       </div>
       <button type="button" class="btn danger sm f-del">Excluir</button>`;
     return c;
@@ -331,6 +368,9 @@ function iniciar(){
     const pend=timers.has('p'+p.id),q=s=>c.querySelector(s);
     const set=(el,v)=>{if(document.activeElement!==el&&!pend&&el.value!==String(v))el.value=v};
     set(q('.f-nome'),p.nome||'');set(q('.f-preco'),p.preco||0);set(q('.f-antes'),p.antes||'');set(q('.f-tag'),p.tag||'');
+    const sj=q('.f-sj');sj.placeholder='padrão: '+(cfg.parcAtivo===false?'sem parcelar':(Number.isFinite(cfg.semJurosAte)?cfg.semJurosAte:3)+'x');
+    set(sj,p.semJuros==null?'':p.semJuros);
+    const av=q('.f-av');if(!pend&&document.activeElement!==av)av.checked=!!p.avista;
     const sel=q('.f-cat'),chave=cats.map(x=>x.id+'|'+x.nome).join('~');
     if(c.dataset.chave!==chave){
       const atual=pend?sel.value:(p.catId||'');
@@ -354,7 +394,8 @@ function iniciar(){
   const cardDe=el=>el.closest('.pc');
   function salvarCampos(c){
     const id=c.dataset.id,q=s=>c.querySelector(s);
-    const dados={nome:q('.f-nome').value.trim(),catId:q('.f-cat').value,preco:num(q('.f-preco').value),antes:num(q('.f-antes').value),tag:q('.f-tag').value.trim()};
+    const dados={nome:q('.f-nome').value.trim(),catId:q('.f-cat').value,preco:num(q('.f-preco').value),antes:num(q('.f-antes').value),tag:q('.f-tag').value.trim(),
+      semJuros:q('.f-sj').value===''?null:Math.max(0,Math.min(24,Math.floor(num(q('.f-sj').value)))),avista:q('.f-av').checked};
     agendar('p'+id,()=>updateDoc(doc(db,'produtos',id),dados));
   }
   const lp=$('lista-prod');
@@ -431,6 +472,70 @@ function iniciar(){
     const n=e.target.value.trim();if(!n)return;
     agendar('nome',()=>setDoc(doc(db,'config','loja'),{nome:n},{merge:true}));
   });
+
+  /* ---------- logo e favicon ---------- */
+  function abrirImg(file){
+    return new Promise((ok,err)=>{
+      const fr=new FileReader();fr.onerror=()=>err();
+      fr.onload=()=>{const i=new Image();i.onerror=()=>err();i.onload=()=>ok(i);i.src=fr.result};
+      fr.readAsDataURL(file);
+    });
+  }
+  async function gerarLogo(file){
+    const img=await abrirImg(file);
+    let k=Math.min(1,400/img.width,160/img.height),logo='';
+    for(let t=0;t<4;t++){
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      logo=c.toDataURL('image/png');if(logo.length<500000)break;k*=.7;
+    }
+    const f=document.createElement('canvas');f.width=f.height=64;
+    const m=Math.min(64/img.width,64/img.height),w=img.width*m,h=img.height*m;
+    f.getContext('2d').drawImage(img,(64-w)/2,(64-h)/2,w,h);
+    return{logo,favicon:f.toDataURL('image/png')};
+  }
+  $('logo-arq').addEventListener('change',async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{const d=await gerarLogo(f);e.target.value='';
+      if(await gravar(()=>setDoc(doc(db,'config','loja'),d,{merge:true})))toast('Logo salvo. O favicon foi gerado a partir dela ✅')}
+    catch(err){toast('Não foi possível ler essa imagem')}
+  });
+  $('logo-rm').addEventListener('click',()=>gravar(()=>setDoc(doc(db,'config','loja'),{logo:'',favicon:''},{merge:true})));
+
+  /* ---------- parcelamento ---------- */
+  const pmt=(v,n,t)=>{const i=t/100;return i>0?v*i/(1-Math.pow(1+i,-n)):v/n};
+  const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  function lerParc(){
+    const inteiro=(id,max)=>Math.max(0,Math.min(max,Math.floor(num($(id).value))));
+    return{parcAtivo:$('pa-ativo').checked,semJurosAte:inteiro('pa-sem',24),comJurosAte:inteiro('pa-com',24),taxa:Math.min(30,num($('pa-taxa').value))};
+  }
+  function exemploParc(){
+    const P=lerParc(),v=100,L=[];
+    if(!P.parcAtivo)L.push('Parcelamento desligado: a loja mostrará só pagamento à vista.');
+    else{
+      if(P.semJurosAte>=2)L.push('💚 '+P.semJurosAte+'x de '+brl(v/P.semJurosAte)+' sem juros (destaque verde na loja)');
+      if(P.comJurosAte>Math.max(P.semJurosAte,1))L.push('Até '+P.comJurosAte+'x de '+brl(pmt(v,P.comJurosAte,P.taxa))+' com juros'+(P.taxa?' ('+P.taxa.toLocaleString('pt-BR')+'% a.m.)':''));
+      if(!L.length)L.push('Nenhuma opção de parcelas: a loja mostrará só pagamento à vista.');
+    }
+    $('pa-ex').innerHTML='<b>Exemplo para um produto de R$ 100,00:</b><br>'+L.map(esc).join('<br>');
+  }
+  function preencherCfg(){
+    const ed=['pa-ativo','pa-sem','pa-com','pa-taxa'].some(i=>document.activeElement===$(i))||timers.has('parc');
+    if(!ed){
+      $('pa-ativo').checked=cfg.parcAtivo!==false;
+      $('pa-sem').value=Number.isFinite(cfg.semJurosAte)?cfg.semJurosAte:3;
+      $('pa-com').value=Number.isFinite(cfg.comJurosAte)?cfg.comJurosAte:0;
+      $('pa-taxa').value=Number.isFinite(cfg.taxa)?cfg.taxa:0;
+    }
+    exemploParc();
+    $('logo-prev').innerHTML=cfg.logo?`<img src="${esc(cfg.logo)}" alt="" style="object-fit:contain">`:'Sem logo';
+    $('fav-prev').innerHTML=cfg.favicon?`<img src="${esc(cfg.favicon)}" alt="">`:'–';
+    if(cfg.favicon){let l=document.querySelector('link[rel=icon]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=cfg.favicon}
+  }
+  ['pa-ativo','pa-sem','pa-com','pa-taxa'].forEach(id=>$(id).addEventListener('input',()=>{
+    exemploParc();const P=lerParc();
+    agendar('parc',()=>setDoc(doc(db,'config','loja'),P,{merge:true}));
+  }));
 }
 </script>
 </body>

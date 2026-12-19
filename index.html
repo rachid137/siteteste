@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha Loja</title>
+<link rel="icon" id="fav" href="data:,">
+<link rel="apple-touch-icon" id="touch" href="data:,">
 <style>
   :root{--bg:#faf7f2;--ink:#2b2622;--muted:#7a6f66;--accent:#c4552d;--accent-d:#a34322;--card:#fff;--line:#e8e1d8}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -17,6 +19,12 @@
   nav a:hover{color:var(--accent)}
   .cart-btn{font:15px system-ui,sans-serif;background:var(--ink);color:#fff;border:0;padding:10px 18px;border-radius:30px;cursor:pointer}
   .cart-btn:hover{background:var(--accent)}
+  .logo img{height:46px;max-width:230px;object-fit:contain;display:block}
+  .prod.sj{border:2px solid #1b8a4b;box-shadow:0 8px 24px rgba(27,138,75,.18)}
+  .sjbadge{position:absolute;left:0;right:0;bottom:0;background:#1b8a4b;color:#fff;font:700 13px system-ui,sans-serif;padding:7px 10px;text-align:center;letter-spacing:.3px}
+  .sjtxt{color:#1b8a4b;font-weight:700;font-size:16px;line-height:1.3}
+  .cjtxt{color:var(--muted);font-size:12px}
+  .cat.sj{border-color:#1b8a4b;color:#1b8a4b}.cat.sj.on{background:#e6f5ec}
   .hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px;padding:70px 5%;background:linear-gradient(120deg,#f1e4d3,#f8efe3)}
   .hero h1{font-size:clamp(34px,5vw,58px);line-height:1.1;margin-bottom:16px}
   .hero p{font:18px system-ui,sans-serif;color:var(--muted);margin-bottom:26px;max-width:460px}
@@ -73,7 +81,7 @@
 </head>
 <body>
 
-<div class="bar">🚚 Frete grátis em compras acima de R$ 299 · 10% off no PIX</div>
+<div class="bar" id="barra">🚚 Frete grátis em compras acima de R$ 299 · 10% off no PIX</div>
 
 <header class="top">
   <a class="logo" href="#" id="logo">Minha Loja</a>
@@ -140,40 +148,74 @@
 
 <!-- ===== Lógica da loja (sem nada de administração) ===== -->
 <script>
-let D={nome:'Minha Loja',categorias:[],produtos:[]},filtro='Todos',carrinho={},estado='carregando';
+const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
+let D={nome:'Minha Loja',cfg:{},categorias:[],produtos:[]},filtro='Todos',carrinho={},estado='carregando';
+try{const m=JSON.parse(localStorage.getItem('loja_marca')||'null');if(m){D.nome=m.nome||D.nome;D.cfg=m.cfg||{}}}catch(e){}
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pmt=(v,n,t)=>{const i=t/100;return i>0?v*i/(1-Math.pow(1+i,-n)):v/n};
 
-window.lojaDados=function(d){D=Object.assign(D,d);estado='ok';render()};
+/* regras de parcelamento definidas pelo dono no painel */
+function parcCfg(c){return{ativo:c.parcAtivo!==false,sem:Math.floor(num(c.semJurosAte,3)),com:Math.floor(num(c.comJurosAte,0)),taxa:num(c.taxa,0)}}
+function info(p){
+  const P=parcCfg(D.cfg||{});
+  if(!P.ativo||p.avista)return{avista:true,sem:0,com:0,taxa:0};
+  let sem=(p.semJuros===null||p.semJuros===undefined||p.semJuros==='')?P.sem:Math.floor(Number(p.semJuros)||0);
+  sem=Math.max(0,Math.min(24,sem));if(sem<2)sem=0;
+  const com=P.com>Math.max(sem,1)?Math.min(24,P.com):0;
+  return{avista:!sem&&!com,sem,com,taxa:P.taxa};
+}
+
+window.lojaDados=function(d){
+  D=Object.assign(D,d);estado='ok';
+  if(d.cfg){try{localStorage.setItem('loja_marca',JSON.stringify({nome:D.nome,cfg:D.cfg}))}catch(e){}}
+  render();
+};
 window.lojaErro=function(){estado='erro';render()};
 
 function render(){
+  const c=D.cfg||{};
   document.title=D.nome;
   document.querySelectorAll('.nome-loja').forEach(e=>e.textContent=D.nome);
-  document.getElementById('logo').textContent=D.nome;
-  if(filtro!=='Todos'&&!D.categorias.some(c=>c.id===filtro))filtro='Todos';
-  document.getElementById('categorias').hidden=!D.categorias.length;
-  document.getElementById('cats').innerHTML=[{id:'Todos',nome:'Todos'},...D.categorias].map(c=>
-    `<button class="cat ${c.id===filtro?'on':''}" data-c="${esc(c.id)}">${esc(c.nome)}</button>`).join('');
+  const lg=document.getElementById('logo'),k=(c.logo||'')+'|'+D.nome;
+  if(lg.dataset.k!==k){lg.dataset.k=k;lg.innerHTML=c.logo?`<img src="${esc(c.logo)}" alt="${esc(D.nome)}">`:esc(D.nome)}
+  ['fav','touch'].forEach(id=>{const l=document.getElementById(id),v=c.favicon||'data:,';if(l.getAttribute('href')!==v)l.setAttribute('href',v)});
+
+  const temSJ=D.produtos.some(p=>info(p).sem>=2);
+  const maxSJ=Math.max(0,...D.produtos.map(p=>info(p).sem));
+  document.getElementById('barra').textContent='🚚 Frete grátis em compras acima de R$ 299 · '+(temSJ?'💚 Parcele em até '+maxSJ+'x sem juros':'10% off no PIX');
+
+  if(filtro==='sj'&&!temSJ)filtro='Todos';
+  if(filtro!=='Todos'&&filtro!=='sj'&&!D.categorias.some(x=>x.id===filtro))filtro='Todos';
+  document.getElementById('categorias').hidden=!(D.categorias.length||temSJ);
+  document.getElementById('cats').innerHTML=[{id:'Todos',nome:'Todos'},...(temSJ?[{id:'sj',nome:'💚 Sem juros',sj:1}]:[]),...D.categorias].map(x=>
+    `<button class="cat ${x.sj?'sj':''} ${x.id===filtro?'on':''}" data-c="${esc(x.id)}">${esc(x.nome)}</button>`).join('');
   document.querySelectorAll('#cats .cat').forEach(b=>b.onclick=()=>{filtro=b.dataset.c;render();document.getElementById('produtos').scrollIntoView({behavior:'smooth'})});
-  const cat=D.categorias.find(c=>c.id===filtro);
-  document.getElementById('titulo-lista').textContent=cat?cat.nome:'Todos os produtos';
-  const nomeCat=id=>(D.categorias.find(c=>c.id===id)||{}).nome||'';
-  const lista=D.produtos.filter(p=>filtro==='Todos'||p.catId===filtro);
+  const cat=D.categorias.find(x=>x.id===filtro);
+  document.getElementById('titulo-lista').textContent=filtro==='sj'?'💚 Parcele sem juros':cat?cat.nome:'Todos os produtos';
+  const nomeCat=id=>(D.categorias.find(x=>x.id===id)||{}).nome||'';
+  let lista=D.produtos.filter(p=>filtro==='Todos'||(filtro==='sj'?info(p).sem>=2:p.catId===filtro));
+  if(filtro==='Todos')lista=[...lista].sort((a,b)=>(info(b).sem>=2)-(info(a).sem>=2));
   document.getElementById('lista').innerHTML=
     estado==='carregando'?'<div class="vazio">Carregando produtos…</div>':
     estado==='erro'?'<div class="vazio">Não foi possível carregar os produtos agora. Tente novamente em instantes.</div>':
-    lista.length?lista.map(p=>`
-    <article class="prod">
-      <div class="img">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nome)}">`:'🖼️'}</div>
+    lista.length?lista.map(p=>{
+      const i=info(p),sj=i.sem>=2,v=p.preco||0;
+      const parc=
+        (sj?`<div class="sjtxt">💚 ${i.sem}x de ${brl(v/i.sem)} sem juros</div>`:'')+
+        (i.com?`<small class="cjtxt">${sj?'ou ':''}até ${i.com}x de ${brl(pmt(v,i.com,i.taxa))} com juros${i.taxa?' ('+i.taxa.toLocaleString('pt-BR')+'% a.m.)':''}</small>`:'')+
+        (i.avista?'<small class="cjtxt">Pagamento à vista</small>':'');
+      return `
+    <article class="prod ${sj?'sj':''}">
+      <div class="img">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nome)}">`:'🖼️'}${sj?`<div class="sjbadge">💚 EM ATÉ ${i.sem}x SEM JUROS</div>`:''}</div>
       <div class="info">
         <small>${esc(nomeCat(p.catId))}</small>
         <h3>${esc(p.nome||'Produto')}</h3>
         <div>${p.antes>p.preco?`<span class="old">${brl(p.antes)}</span>`:''}<span class="price">${brl(p.preco)}</span></div>
-        <small>ou 10x de ${brl((p.preco||0)/10)}</small>
+        ${parc}
         <button class="btn" onclick="add('${esc(p.id)}')">Adicionar ao carrinho</button>
       </div>
-    </article>`).join(''):
+    </article>`}).join(''):
     `<div class="vazio">${D.produtos.length?'Nenhum produto nesta categoria.':'Nenhum produto cadastrado ainda.'}</div>`;
   atualizarCarrinho();
 }
@@ -220,10 +262,12 @@ if(!firebaseConfig.apiKey||String(firebaseConfig.apiKey).startsWith('COLE')){
   window.lojaDados({});
 }else{
   const db=getFirestore(initializeApp(firebaseConfig));
-  let nome='Minha Loja',cats=[],prods=[];
-  const push=()=>window.lojaDados({nome,categorias:cats,produtos:prods});
+  let cfg=null,cats=[],prods=[];
+  const push=()=>window.lojaDados(cfg
+    ?{nome:cfg.nome||'Minha Loja',cfg,categorias:cats,produtos:prods}
+    :{categorias:cats,produtos:prods});
   const lista=s=>s.docs.map(d=>({id:d.id,...d.data()}));
-  onSnapshot(doc(db,'config','loja'),s=>{if(s.exists()&&s.data().nome)nome=s.data().nome;push()},window.lojaErro);
+  onSnapshot(doc(db,'config','loja'),s=>{cfg=s.exists()?s.data():{};push()},window.lojaErro);
   onSnapshot(collection(db,'categorias'),s=>{cats=lista(s).sort((a,b)=>(a.ordem||0)-(b.ordem||0));push()},window.lojaErro);
   onSnapshot(collection(db,'produtos'),s=>{prods=lista(s).sort((a,b)=>(b.criado||0)-(a.criado||0));push()},window.lojaErro);
 }
